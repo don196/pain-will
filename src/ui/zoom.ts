@@ -1,7 +1,7 @@
 import { S, selUnit } from '../state';
 import { $ } from '../util';
 import { cellsOf } from '../rules/geometry';
-import { boardH, boardW, tokPos } from './board';
+import { CELL, boardH, boardW, tokPos } from './board';
 import { phoneH } from './mode';
 
 /* Масштаб и сдвиг поля. Телефон: двумя пальцами — масштаб, одним — сдвиг. Компьютер: колесо — масштаб
@@ -35,6 +35,8 @@ function apply() {
   const b = $('#board');
   if (!b) return;
   b.style.transform = `translate(${Z.x.toFixed(1)}px,${Z.y.toFixed(1)}px) scale(${Z.k.toFixed(3)})`;
+  /* карту отвели — гекс на экране меньше 30 px: значки эффектов остаются только у выбранного и наведённого */
+  b.classList.toggle('fxsmall', CELL * Z.k < 30);
 }
 
 function clamp() {

@@ -1055,3 +1055,17 @@ details.sec summary{cursor:pointer;font:600 10.5px var(--cond);letter-spacing:.1
   .dock .bctl .lay{width:36px;padding:0;justify-content:center}
   .dock .bctl .lay span,.dockhd .segs{display:none}
 }
+/* ===== 4.8: значки эффектов — размер от гекса, при отдалении карты прячутся, по кнопке «Эффекты» выключаются ===== */
+.tok3{--fx:clamp(10px,calc(var(--cell)*.28),17px)}
+.tok3 .fxs{bottom:calc(var(--cell)*.6 + var(--fx)*.55);width:calc(var(--fx)*4.4);gap:calc(var(--fx)*.12)}
+.fxc{width:var(--fx);height:var(--fx);border-radius:calc(var(--fx)*.24)}
+.fxc svg{width:calc(var(--fx)*.76);height:calc(var(--fx)*.76)}
+.fxc b{right:calc(var(--fx)*-.24);bottom:calc(var(--fx)*-.24);min-width:calc(var(--fx)*.6);height:calc(var(--fx)*.6);padding:0 1px;font-size:calc(var(--fx)*.5);line-height:calc(var(--fx)*.6)}
+.tok3 .fxs[data-more]::after{min-width:var(--fx);height:var(--fx);padding:0 2px;font-size:calc(var(--fx)*.58)}
+#board.fxsmall .tok3:not(.sel):not(.hov):not(.peek) .fxs{display:none}
+body.nofx .tok3 .fxs,body.nofx .tok3 .drip,body.nofx .tok3 .stars,body.nofx .fxt.info{display:none!important}
+body.nofx .tok3 .fig .x-band,body.nofx .tok3 .fig .x-rip,body.nofx .tok3 .fig .x-mute,body.nofx .tok3 .fig .x-eyes,body.nofx .tok3 .fig .x-prep,body.nofx .tok3 .fig .x-rope{display:none!important}
+body.nofx .tok3.unst .fig{animation:none}
+body.nofx .tok3.heat1 .fig,body.nofx .tok3.heat2 .fig,body.nofx .tok3.weak .fig{filter:drop-shadow(0 2px 2px #000)}
+body.nofx .tok3.dark .fig{filter:brightness(.5) drop-shadow(0 2px 2px #000)}
+body.nofx .tok3.vuln .gr::after,body.nofx .tok3.fmark .gr::before{display:none}
