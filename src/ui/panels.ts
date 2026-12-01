@@ -503,6 +503,13 @@ export function renderFcard() {
       gap = CELL * k * 0.75,
       vw = window.innerWidth,
       vh = window.innerHeight;
+    /* карточка держится в границах поля и не заходит на правую панель; если поле меньше карточки — в окне */
+    const wr = $('#wrap').getBoundingClientRect(),
+      fit = wr.width >= W + 8 && wr.height >= H + 8,
+      X0 = fit ? Math.max(4, wr.left + 4) : 4,
+      X1 = fit ? Math.min(vw, wr.right) - W - 4 : vw - W - 4,
+      Y0 = fit ? Math.max(4, wr.top + 4) : 4,
+      Y1 = fit ? Math.min(vh, wr.bottom) - H - 4 : vh - H - 4;
     const cand = [
       [p.x + gap, p.y - H * 0.5],
       [p.x - gap - W, p.y - H * 0.5],
@@ -511,8 +518,8 @@ export function renderFcard() {
     ];
     let best = null;
     for (const [x0, y0] of cand) {
-      const x = Math.max(4, Math.min(vw - W - 4, x0)),
-        y = Math.max(4, Math.min(vh - H - 4, y0));
+      const x = Math.max(X0, Math.min(X1, x0)),
+        y = Math.max(Y0, Math.min(Y1, y0));
       const r = CELL * k * 0.45;
       const cover = q => q.x > x - r && q.x < x + W + r && q.y > y - r * 2 && q.y < y + H + r;
       const sc = Math.abs(x - x0) + Math.abs(y - y0) + (cover(a0) ? 1000 : 0) + (cover(p) ? 2000 : 0);
@@ -535,6 +542,26 @@ export function renderFcard() {
       S.pendT = null;
       renderHL();
     };
+}
+/* Подсказка действия для долгого нажатия: то же, что внизу панели на компьютере. */
+export function actHintHTML(u: Unit, id) {
+  const a = A[id],
+    st = actState(u, id),
+    cost = actCost(u, id),
+    long = actLong(u, id, a);
+  return `<b>${esc(a.name)}</b> · ${cost} ОД<div class="m">${long}${a.pending ? ' Требует утверждения.' : ''}${!st.ok && st.why ? ` Сейчас нельзя: ${st.why}.` : ''}</div>`;
+}
+let actTipT = 0;
+function showActTip(b: HTMLElement, u: Unit, id) {
+  const tip = $('#tip');
+  tip.innerHTML = actHintHTML(u, id);
+  tip.hidden = false;
+  const r = b.getBoundingClientRect(),
+    tr = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(innerWidth - tr.width - 8, r.left + r.width / 2 - tr.width / 2)) + 'px';
+  tip.style.top = Math.max(8, r.top - tr.height - 10) + 'px';
+  clearTimeout(actTipT);
+  actTipT = window.setTimeout(() => (tip.hidden = true), 5000);
 }
 export function renderHint() {
   const box = $('#hint');
@@ -768,7 +795,26 @@ export function renderActs() {
   if (all) all.onclick = () => $('#dockTog').click();
   box.querySelectorAll('[data-act]').forEach(b => {
     const id = b.dataset.act;
+    /* палец: долгое нажатие на действие — его подсказка над кнопкой (как наведение мышью) */
+    let lpT = 0,
+      lpDone = false;
+    b.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      lpDone = false;
+      clearTimeout(lpT);
+      lpT = window.setTimeout(() => {
+        lpDone = true;
+        if (navigator.vibrate) navigator.vibrate(12);
+        showActTip(b, u, id);
+      }, 500);
+    });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(lpT));
+    b.addEventListener('contextmenu', e => e.preventDefault());
     b.onclick = () => {
+      if (lpDone) {
+        lpDone = false;
+        return;
+      }
       if (b.getAttribute('aria-disabled') === 'true') {
         HINT_PIN = id;
         renderHint();

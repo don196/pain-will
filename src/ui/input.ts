@@ -17,7 +17,7 @@ import { ev, uName } from '../rules/log';
 import { hiddenFrom, unitLight } from '../rules/light';
 import { validFlash } from '../rules/magic';
 import { koAt } from '../rules/pain';
-import { hAt, hasHeights, isStairs } from '../rules/height';
+import { hAt, hasHeights, isStairs, pathSteps } from '../rules/height';
 import { adLeft, canActiveDefend, resist } from '../rules/reactions';
 import { activeMods, hitCalc, speedOf } from '../rules/stats';
 import { openWounds } from '../rules/wounds';
@@ -304,9 +304,16 @@ export function showTip(e, p) {
         hideTip();
         return;
       }
-      const zp = a.stepback ? [] : zocPreview(u, pathTo(dist, p.x, p.y));
-      const hv = hAt(p.x, p.y);
-      html = `${a.stepback ? 'Отскок' : 'Путь'} ${v.d} гекс. · <b>${a.stepback || v.d <= sp ? 1 : 2} ОД</b>${hv ? ' · высота ' + hv : ''}${zp.map(z => `<div class="zw">Выход из зоны: ${esc(z.e.name)} ударит (${esc(A[z.id].name)}), попадёт в ${pct(z.p)}</div>`).join('')}`;
+      const path = pathTo(dist, p.x, p.y);
+      const zp = a.stepback ? [] : zocPreview(u, path);
+      const hv = hAt(p.x, p.y),
+        hs = hasHeights() ? pathSteps(u, path) : { up: [], down: [] };
+      /* цена пути по шагам: подъёмы без лестницы (каждый — как лишнее ОД), спуски-прыжки, выходы из зоны контроля */
+      const steps = [
+        hs.up.length ? `<div class="m">Подъём на уровень без лестницы: ${hs.up.length} — каждый стоит ещё ${sp} клетки, как лишнее ОД</div>` : '',
+        hs.down.length ? `<div class="m">Спуск на уровень: ${hs.down.length} — прыжок без доплаты</div>` : '',
+      ].join('');
+      html = `${a.stepback ? 'Отскок' : 'Путь'} ${v.d} гекс. · <b>${a.stepback || v.d <= sp ? 1 : 2} ОД</b>${hv ? ' · высота ' + hv : ''}${steps}${zp.map(z => `<div class="zw">Выход из зоны: ${esc(z.e.name)} ударит (${esc(A[z.id].name)}), попадёт в ${pct(z.p)}</div>`).join('')}`;
     } else if (a.kind === 'trap') {
       if (!validTrap(u, p)) {
         hideTip();

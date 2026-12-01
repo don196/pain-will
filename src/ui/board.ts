@@ -19,7 +19,7 @@ import {
   torchAt,
   unitAt,
 } from '../rules/geometry';
-import { hAt, hasHeights, isStairs } from '../rules/height';
+import { hAt, hasHeights, isStairs, pathSteps } from '../rules/height';
 import { lassoTarget } from '../rules/lasso';
 import { darkPen, lightGrid, lightSources } from '../rules/light';
 import { fireLine, fireSources, validFlash } from '../rules/magic';
@@ -1039,6 +1039,8 @@ export function renderHL() {
           const path = pathTo(dist, S.hover.x, S.hover.y);
           for (const [x, y] of path) add(x, y, 'path');
           addU(posOf(u, S.hover.x, S.hover.y), 'path');
+          /* подъём без лестницы — отдельная отметка: здесь уходит лишнее ОД */
+          if (hasHeights()) for (const [x, y] of pathSteps(u, path).up) add(x, y, 'pup');
           /* зона контроля — только на этом пути: кто ударит и с каким шансом */
           const zp = SET.zoc ? zocPreview(u, path) : [];
           for (const z of zp) addU(z.e, 'zthreat');

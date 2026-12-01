@@ -54,6 +54,7 @@ kbd{font:400 10px var(--mono);border:1px solid var(--rule);border-radius:2px;pad
 #hl .c.zw{stroke:rgba(236,104,80,.95);stroke-width:1.5;stroke-dasharray:4 3}
 #hl .c.rng{fill:rgba(240,162,59,.09)}
 #hl .c.path{fill:rgba(240,162,59,.42)}
+#hl .c.path.pup{fill:rgba(240,162,59,.6);stroke:#f6c25a;stroke-width:2;stroke-dasharray:5 3}
 #hl .c.tgt{fill:rgba(240,162,59,.16);stroke:var(--flame);stroke-width:2;stroke-dasharray:none;cursor:crosshair}
 #hl .c.ally{stroke:var(--patina);stroke-width:2;stroke-dasharray:none;cursor:pointer}
 #hl .c.arcpick{stroke:rgba(212,87,63,.85);stroke-width:1.2;stroke-dasharray:none;cursor:crosshair}
@@ -908,6 +909,7 @@ details.sec summary{cursor:pointer;font:600 10.5px var(--cond);letter-spacing:.1
 }
 /* ===== 4.6: телефон по макету 24.11 — вертикально поле на весь экран, горизонтально действия сбоку ===== */
 .act.allacts,.menu-phone{display:none}
+.act{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .bctl .lay span{display:none}
 @media (max-width:700px) and (orientation:portrait){
   html,body{height:100%;overflow:hidden}
