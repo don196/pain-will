@@ -27,7 +27,7 @@ import {
   hasWeaponAvailable,
   hasWorkingArm,
 } from '../rules/heroes';
-import { changeWill, disForm, disLock, disOf } from '../rules/disorders';
+import { WILL_MAX, WILL_MIN, WILL_STRONG, WILL_WEAK, changeWill, disForm, disLock, disOf } from '../rules/disorders';
 import { near1, pairOptions, posOf, unitAt } from '../rules/geometry';
 import { hAt, hasHeights } from '../rules/height';
 import { immobile, lassoTarget } from '../rules/lasso';
@@ -625,7 +625,11 @@ export function renderTurn() {
     `<button type="button" class="icon sm" id="btnUndo" ${canUndo() ? '' : 'disabled'} title="Отменить последнее действие (Z)" aria-label="Отменить">${IC.undo}</button><button type="button" class="icon sm" id="btnRedo" ${canRedo() ? '' : 'disabled'} title="Вернуть отменённое (Shift+Z)" aria-label="Вернуть">${IC.redo}</button><button type="button" class="icon sm" id="btnDice" ${S.busy || S.editor ? 'disabled' : ''} title="Другие кубики: новое зерно с этого места. Зерно боя ${S.seed || '—'}" aria-label="Другие кубики">${IC.dice}</button>`;
   $('#endwrap').innerHTML = S.over
     ? '<button type="button" class="primary end" id="btnAgain">Начать заново</button>'
-    : `<button type="button" class="primary end" id="btnEnd" ${!human || S.busy || S.editor ? 'disabled' : ''}>Завершить ход<kbd>Enter</kbd></button>`;
+    : (() => {
+        /* сколько ОД ещё не потрачено своей стороной — видно прямо на кнопке */
+        const odl = human && !S.editor ? alive(S.phase).filter(o => !o.skipped).reduce((n, o) => n + Math.max(0, o.od || 0), 0) : 0;
+        return `<button type="button" class="primary end${odl ? ' odl' : ''}" id="btnEnd" ${!human || S.busy || S.editor ? 'disabled' : ''}><span class="et">Завершить ход</span>${odl ? `<span class="eod">осталось ${odl} ОД</span>` : ''}<kbd>Enter</kbd></button>`;
+      })();
   $('#btnUndo').onclick = undo;
   $('#btnRedo').onclick = redo;
   $('#btnDice').onclick = reroll;
@@ -714,12 +718,10 @@ export function renderActs() {
   }
   const ids = visibleActs(u),
     ctrl = !S.busy && !S.over && u.side === S.phase && isHuman(u.side);
-  const G = [[], [], [], [], []],
-    off = [];
+  /* недоступные остаются на своём месте (серые, с причиной) — номера клавиш не прыгают */
+  const G = [[], [], [], [], []];
   ids.forEach(id => {
-    if (!A[id]) return;
-    if (ctrl && !actState(u, id).ok) off.push(id);
-    else G[actGroup(id, A[id])].push(id);
+    if (A[id]) G[actGroup(id, A[id])].push(id);
   });
   const GN = ['Шаг', 'Атака', 'Умения', 'Вещи', 'Подготовка'];
   const dflt = defaultMove(u);
@@ -729,8 +731,8 @@ export function renderActs() {
     const a = A[id],
       st = actState(u, id),
       cost = actCost(u, id);
-    const k = numbered && ctrl && st.ok && n < 9 ? ++n : 0;
-    const tp = numbered && top < 3 ? ++top : 0;
+    const k = numbered && ctrl && n < 9 ? ++n : 0;
+    const tp = numbered && (st.ok || !ctrl) && top < 3 ? ++top : 0;
     const sel = S.act === id || (!S.act && id === 'move' && dflt);
     return `<button type="button" class="act${tp ? ' top t' + tp : ''}${sel ? ' sel' : ''}${!S.act && id === 'move' && dflt ? ' dflt' : ''}${st.ok ? '' : ' off'}${a.pending ? ' pd' : ''}" data-act="${id}" title="${esc(actTitle(u, id, a, st, ctrl))}"${k ? ` data-key="${k}"` : ''} aria-disabled="${st.ok ? 'false' : 'true'}"><span class="n">${esc(a.name)}</span><span class="m">${!st.ok && ctrl && st.why ? `<em>${st.why}</em>` : actMeta(u, id, a)}</span><span class="c" title="${cost} ОД">${cost ? '<b></b>'.repeat(cost) : '<b class="z"></b>'}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
   };
@@ -740,19 +742,16 @@ export function renderActs() {
     if (!g.length) return;
     html += `<div class="ag"><span class="agn">${GN[gi]}</span><div class="agb">${g.map(id => btn(id, true)).join('')}</div></div>`;
   });
-  if (off.length)
-    html += `<div class="ag"><span class="agn" aria-hidden="true">&nbsp;</span><div class="agb"><button type="button" class="act more" id="btnMore" aria-expanded="${!!UI.more}"><span class="n">${UI.more ? 'Скрыть недоступные' : 'Ещё ' + off.length}</span><span class="m">${UI.more ? '' : 'сейчас недоступны'}</span></button></div></div>`;
   /* телефон, свёрнутая панель: два главных действия и «Ещё» — разворачивает панель со всеми */
   if (ids.length > 2)
     html += `<button type="button" class="act top allacts" id="btnAllActs" aria-label="Все действия"><span class="n">Ещё ${ids.length - Math.min(2, top)}</span><span class="m">все действия</span></button>`;
   html += '</div>';
-  if (off.length && UI.more) html += `<div class="agoff">${off.map(id => btn(id, false)).join('')}</div>`;
   const left = ctrl ? alive(S.phase).filter(o => o.od > 0 && !o.skipped) : [];
   box.innerHTML =
     html +
     '<div class="hint" id="hint"></div>' +
     (ctrl
-      ? `<div class="dockft">${left.length ? `<span>ОД остались: ${left.map(o => `<button type="button" class="lk" data-go="${o.id}">${esc(o.name)}</button>`).join(', ')}</span>` : '<span>Все потратили ОД — можно завершать ход.</span>'}${canControl(u) ? '<button type="button" id="btnAiOne" class="ghost">Пусть за него сходит ИИ</button>' : ''}</div>`
+      ? `<div class="dockft">${left.length ? `<span>ОД остались: ${left.map(o => `<button type="button" class="lk" data-go="${o.id}">${esc(o.name)}</button>`).join(', ')} <span class="dim">· <kbd>Tab</kbd> — следующий</span></span>` : '<span>Все потратили ОД — можно завершать ход.</span>'}${canControl(u) ? '<button type="button" id="btnAiOne" class="ghost">Пусть за него сходит ИИ</button>' : ''}</div>`
       : '');
   box.querySelectorAll('[data-go]').forEach(
     b =>
@@ -767,13 +766,6 @@ export function renderActs() {
   if (ai) ai.onclick = () => run(() => aiTurn(u));
   const all = $('#btnAllActs');
   if (all) all.onclick = () => $('#dockTog').click();
-  const more = $('#btnMore');
-  if (more)
-    more.onclick = () => {
-      UI.more = !UI.more;
-      saveUI();
-      renderActs();
-    };
   box.querySelectorAll('[data-act]').forEach(b => {
     const id = b.dataset.act;
     b.onclick = () => {
@@ -796,6 +788,21 @@ export function renderActs() {
     };
   });
   renderHint();
+}
+/* Воля рядом с Болью: шкала 0–35 с отметками 20 (слабая форма) и 10 (сильная). Без Воли — ничего. */
+export function willBox(u: Unit) {
+  if (u.will == null) return '';
+  const w = u.will,
+    f = disForm(u),
+    d = u.disorder,
+    pc = n => ((n / WILL_MAX) * 100).toFixed(1) + '%';
+  const st = w < WILL_STRONG ? 'сильная форма' : w < WILL_WEAK ? 'слабая форма' : 'норма';
+  const dis = d
+    ? f
+      ? `${DIS_ICON[d]} ${DIS[d][f - 1]}`
+      : `<span class="dim" title="Расстройство спит, пока Воля не ниже ${WILL_WEAK}">${DIS[d][0]} → ${DIS[d][1]}</span>`
+    : '<span class="dim">расстройство не назначено</span>';
+  return `<div class="willbox${w < WILL_STRONG ? ' hard' : w < WILL_WEAK ? ' weak' : ''}" title="Воля ${WILL_MIN}–${WILL_MAX}. Ниже ${WILL_WEAK} — слабая форма расстройства, ниже ${WILL_STRONG} — сильная. В бою: победа +3, бегство −3, союзник без сознания −2, своя тяжёлая рана −3, гибель союзника −5, жестокое добивание −3"><div class="pbh"><span class="cap">Воля</span><span class="pv"><b>${w}</b> / ${WILL_MAX}</span></div><div class="wbar"><i style="width:${pc(w)}"></i><s style="left:${pc(WILL_STRONG)}"></s><s style="left:${pc(WILL_WEAK)}"></s></div><div class="pbc"><span>${st}</span><span>${dis}</span></div></div>`;
 }
 export function renderCard() {
   const u = selUnit(),
@@ -882,20 +889,15 @@ export function renderCard() {
   let html = `<div class="sh-hd"><div class="gl ${u.side}">${esc(u.glyph)}</div><div><div class="nm">${esc(u.name)}</div><div class="sd">${sub}</div></div>
     <div class="sh-od"><span class="pips" title="${`Очки действий: ${u.od} из ${odMax(u)}. Не потраченные в свой ход — запас реакций до следующего хода`}">${pips}</span></div></div>
     <div class="painbox${onEdge(u) ? ' edge' : ''}${u.down ? ' down' : ''}" title="Каждые 2 Боли — −1 к атакам и способностям. Герой на пределе — «на пороге», дальше без сознания; противник на пределе выбывает"><div class="pbh"><span class="cap">Боль</span><span class="pv"><b>${pn}</b> / ${L}</span></div>${painSegs(u, 'lg')}<div class="pbc">${painCap}</div></div>
+    ${willBox(u)}
     <div class="stats">${['str', 'dex', 'int', 'cha'].map(statBox).join('')}
-      <div title="Телосложение: из него считается Стойкость"><b>${conOf(u)}</b><span>Тел.</span></div><div class="der" title="Стойкость = ${RBASE()} + Телосложение. Атака попадает всегда; разница броска со Стойкостью решает степень: +5 — усиленный, +10 — критический"><b>${resist(u)}</b><span>Стойкость</span></div><div title="Прочность брони сейчас / в начале боя. Броня гасит половину текущей прочности (вверх) от каждого удара; колющее усиленным и критическим — на 1 меньше. Прочность стирают крит, дробящее усиленным и Сила 7+ вблизи"><b>${armorTxt(u)}</b><span>Броня</span></div><div title="Гексов за 1 ОД"><b>${speedOf(u)}</b><span>Скорость</span></div></div>
+      <div title="Телосложение: из него считается Стойкость"><b>${conOf(u)}</b><span>Тел.</span></div><div class="der" title="Стойкость = ${RBASE()} + Телосложение. Атака попадает всегда; разница броска со Стойкостью решает степень: +5 — усиленный, +10 — критический"><b>${resist(u)}</b><span>Стойкость</span></div><div title="Броня 0–3 уменьшает Боль удара по таблице свода; против колющего и дробящего учитывается на 1 меньше. Не изнашивается и не чинится"><b>${armorTxt(u)}</b><span>Броня</span></div><div title="Гексов за 1 ОД"><b>${speedOf(u)}</b><span>Скорость</span></div></div>
     <div class="bodyrow"><div class="body" aria-hidden="true">${zones}</div><div class="wl">${wl.length ? wl.join('') : '<span class="dim">Ран нет</span>'}${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</div></div>
     <div class="inv">мастерство: ближний бой <b>${mast(u)}</b> · дальний бой <b>${mast(u, true)}</b> · магия <b>${mastMg(u)}</b></div>
     <div class="inv">${inv.join(' · ')} · ${LIGHT_RU[unitLight(u)]}${u.nv ? ', ночное зрение' : darkPen(u) ? ' (−5 к атакам и защите)' : ''}</div>`;
   if (effs.length) html += `<ul class="effl">${effs.map(e => `<li>${e}</li>`).join('')}</ul>`;
   if (u.disorder && u.will != null && f)
     html += `<div class="dis">${f ? `${DIS_ICON[u.disorder]} ${DIS[u.disorder][f - 1]} (${f === 1 ? 'слабая' : 'сильная'} форма): ${disDesc(u.disorder, f)}` : 'Расстройство подавлено Воодушевлением.'}</div>`;
-  const last = (S.log || [])
-    .filter(e => e.cls === 'atk' || e.cls === 'ev')
-    .slice(-4)
-    .reverse();
-  if (last.length)
-    html += `<div class="mini"><div class="cap">Последнее</div>${last.map(e => `<div class="le ${e.cls}">${e.html}</div>`).join('')}<button type="button" class="lk" id="toLog">Весь журнал</button></div>`;
   html += `<details class="sec" id="dDet" ${open('dDet')}><summary>Расчёт защиты и атаки</summary><dl class="kv">
     ${`<dt>Стойкость</dt><dd><b>${resist(u)}</b> <span class="dim">= ${RBASE()} + Телосложение ${conOf(u)}${hasEff(u, 'weak2') ? ' − Слабость ' + weakMag(u) : ''}; против неё бросают атаку</span></dd><dt>Запас реакций</dt><dd><b>${u.side === S.phase ? '—' : u.od}</b> <span class="dim">не потраченные в свой ход ОД: защита, удар из зоны, подготовка${SET.dexMode === 'dodge' && stat(u, 'dex') >= 7 ? '; плюс одно бесплатное уклонение за раунд' : ''}</span></dd>`}
     <dt>Активная защита</dt><dd>${
@@ -916,7 +918,11 @@ export function renderCard() {
     }</dd>
     ${`<dt>Попадание</dt><dd>${`d20 + мастерство: ближний бой <b>${mast(u)}</b>, дальний <b>${mast(u, true)}</b>, магия <b>${mastMg(u)}</b>`}</dd><dt>Боль удара</dt><dd>по классу оружия и степени: лёгкое 1 / 1 / 2, среднее 1 / 2 / 3, тяжёлое 1 / 2 / 4${painPen(u) ? ` <span class=\"dim\">· сейчас −${painPen(u)} к атакам от Боли</span>` : ''}</dd>`}
     <dt>Скорость</dt><dd><b>${speedOf(u)}</b> <span class="dim">= 3 + 1 за каждые 2 Ловкости сверх 5</span></dd></dl></details>`;
-  html += `<details class="sec" id="dGm" ${open('dGm')}><summary>Ведущему: Воля, расстройство, правка</summary>`;
+  /* правка ведущего — только в режиме ведущего (кнопка в шапке) и в редакторе поля */
+  const gmOn = !!UI.gm && !S.editor;
+  if (gmOn || S.editor)
+    html += `<details class="sec${gmOn ? ' gmon' : ''}" id="dGm" ${gmOn ? 'open' : open('dGm')}><summary>${gmOn ? 'Режим ведущего' : 'Ведущему'}: Воля, расстройство, правка</summary>`;
+  if (gmOn || S.editor) {
   if (u.will == null) html += `<div class="willrow">Воли нет: эффекты Воли не действуют.</div>`;
   else
     html += `<div class="willrow">Воля <b style="font-family:var(--mono)">${u.will}</b>
@@ -943,6 +949,7 @@ export function renderCard() {
       <label for="ed_side">Сторона</label><select id="ed_side"><option value="pc" ${u.side === 'pc' ? 'selected' : ''}>герои</option><option value="en" ${u.side === 'en' ? 'selected' : ''}>противники</option></select></div>`;
   }
   html += '</details>';
+  }
   box.innerHTML = html;
   const tl = $('#toLog');
   if (tl) tl.onclick = () => setTab('log');
@@ -963,7 +970,7 @@ export function renderCard() {
       ev(`${uName(u)}: расстройство — ${u.disorder ? DIS[u.disorder].join(' → ') : 'нет'}`);
       render();
     };
-  $('#torchChk').onchange = e => {
+  if ($('#torchChk')) $('#torchChk').onchange = e => {
     u.torch = e.target.checked;
     drawLight(performance.now());
     render();

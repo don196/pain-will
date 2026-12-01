@@ -123,7 +123,8 @@ export function hpTxt(u: Unit) {
   return `Боль ${painOf(u)}/${limOf(u)}${onEdge(u) ? ', на пороге' : ''}`;
 }
 
-export const armorTxt = (u: Unit) => `${armorNow(u)}/${u.armor || 0}`;
+/* Броня по своду 2.4 не изнашивается — показываем одно число. */
+export const armorTxt = (u: Unit) => `${armorNow(u)}`;
 
 export function odPipsHTML(u: Unit) {
   if (u.down) return '';

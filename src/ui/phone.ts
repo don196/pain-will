@@ -20,10 +20,21 @@ function placeCtl() {
   if (inDock && ctl.parentElement !== dock) dock.insertBefore(ctl, $('#ctx'));
   else if (!inDock && ctl.parentElement !== wrap) wrap.appendChild(ctl);
 }
+/* «Завершить ход» на компьютере — справа от действий; на телефоне — в шапке (вертикально) или внизу колонки. */
+function placeEnd() {
+  const ew = $('#endwrap'),
+    dock = $('#dock'),
+    tb = document.querySelector('.turnbar');
+  if (!ew || !dock || !tb) return;
+  const inDock = !phoneV() && !phoneH();
+  if (inDock && ew.parentElement !== dock) dock.appendChild(ew);
+  else if (!inDock && ew.parentElement !== tb) tb.appendChild(ew);
+}
 function syncMode() {
   document.body.classList.toggle('ph-v', phoneV());
   document.body.classList.toggle('ph-h', phoneH());
   placeCtl();
+  placeEnd();
 }
 /* Слои поля (прогноз, зоны, значки, уровни) на телефоне — всплывающий список над панелью. */
 export function setLayers(open: boolean) {
