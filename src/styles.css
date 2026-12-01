@@ -868,7 +868,7 @@ details.sec summary{cursor:pointer;font:600 10.5px var(--cond);letter-spacing:.1
 .sec.gmon{order:-1;border:1px solid var(--flame);border-radius:12px;padding:8px 12px;background:#1a1712}
 .sec.gmon summary{color:var(--flame)}
 .end .eod{font:500 11px var(--body);letter-spacing:0;text-transform:none;opacity:.85}
-.end.odl{display:inline-grid;grid-template-columns:auto auto;grid-template-areas:"t k" "o k";column-gap:10px;row-gap:1px;align-items:center;justify-items:start}
+.end.odl{display:inline-grid;grid-template-columns:auto auto;grid-template-areas:"t k" "o k";column-gap:10px;row-gap:1px;align-items:center;justify-items:start;align-content:center;justify-content:center}
 .end.odl .et{grid-area:t}.end.odl .eod{grid-area:o}.end.odl kbd{grid-area:k}
 @media (min-width:701px){
   body:not(.ph-h) .dock{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
@@ -914,6 +914,7 @@ details.sec summary{cursor:pointer;font:600 10.5px var(--cond);letter-spacing:.1
 @media (max-width:700px) and (orientation:portrait){
   html,body{height:100%;overflow:hidden}
   .gmbtn,.end .eod{display:none}
+  .end.odl{display:inline-flex}
   body.dock-min .app{padding-bottom:0}
   .app{display:grid;height:100%;height:100dvh;padding-bottom:0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"menu scene end" "menu rnd end" "roster roster roster" "main main main";background:var(--ink)}
   header.top,.turnbar{display:contents}
