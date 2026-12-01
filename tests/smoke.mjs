@@ -375,6 +375,14 @@ try {
       }).catch(e => ({ err: e.message }));
       ok(pr.rot && pr.tall && pr.min0 && pr.top === 3 && pr.max && pr.all > 3 && pr.min && pr.layers && pr.layersOff && pr.sheet === 'fixed' && pr.closed && pr.off && pr.on,
         'телефон: поворот поля, свёрнутая панель и «Ещё», слои, карточка листом', JSON.stringify(pr));
+      // Повёрнутое поле: подсветка хода — вокруг бойца, а не точками по всей карте (гексы лежат в порядке рисования).
+      const rm = await page.evaluate(() => {
+        P.loadScenario('dummies'); P.S.busy = false; P.S.phase = 'pc';
+        const h = P.S.units.find(u => u.tpl === 'helga'); P.S.sel = h.id; P.S.act = null; P.render();
+        const sp = P.speedOf(h) * Math.min(2, h.od), cells = [...document.querySelectorAll('#hl .c.mv1, #hl .c.mv2')];
+        return { rot: P.ROT, n: cells.length, far: cells.filter(e => P.hd(+e.dataset.x, +e.dataset.y, h.x, h.y) > sp).length };
+      });
+      ok(rm.rot && rm.n > 5 && rm.far === 0, 'телефон: подсветка хода на повёрнутом поле — вокруг бойца', JSON.stringify(rm));
     }
     if (vp.name === 'телефон горизонтально') {
       // Поле слева на всю высоту, справа колонка с бойцами, действиями списком и концом хода; прокрутки нет.
