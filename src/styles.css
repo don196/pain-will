@@ -54,6 +54,7 @@ kbd{font:400 10px var(--mono);border:1px solid var(--rule);border-radius:2px;pad
 #hl .c.zw{stroke:rgba(236,104,80,.95);stroke-width:1.5;stroke-dasharray:4 3}
 #hl .c.rng{fill:rgba(240,162,59,.09)}
 #hl .c.path{fill:rgba(240,162,59,.42)}
+#hl .c.path.pup{fill:rgba(240,162,59,.6);stroke:#f6c25a;stroke-width:2;stroke-dasharray:5 3}
 #hl .c.tgt{fill:rgba(240,162,59,.16);stroke:var(--flame);stroke-width:2;stroke-dasharray:none;cursor:crosshair}
 #hl .c.ally{stroke:var(--patina);stroke-width:2;stroke-dasharray:none;cursor:pointer}
 #hl .c.arcpick{stroke:rgba(212,87,63,.85);stroke-width:1.2;stroke-dasharray:none;cursor:crosshair}
@@ -427,6 +428,17 @@ header.top{display:flex;align-items:center;gap:10px 16px;padding:8px 18px;border
 .painbox .pv{font:400 13px var(--mono);color:var(--ash)}.painbox .pv b{color:#f08a74;font-weight:600;font-size:15px}
 .painbox .pbc{font-size:12.5px;color:#aab2bd}
 .painbox.edge{border-color:#7d3427;background:#1d1210}.painbox.edge .pbc{color:#f08a74}
+.willbox{background:var(--slab);border:1px solid #1f2630;border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.willbox .pbh{display:flex;justify-content:space-between;align-items:baseline}
+.willbox .pv{font:400 13px var(--mono);color:var(--ash)}.willbox .pv b{color:#c8b6f2;font-weight:600;font-size:15px}
+.willbox .wbar{position:relative;height:8px;border-radius:4px;background:#242b36;overflow:hidden}
+.willbox .wbar i{display:block;height:100%;border-radius:4px;background:#9b84d8}
+.willbox .wbar s{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#0a0c10}
+.willbox .pbc{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#aab2bd}
+.willbox .pbc span:last-child{text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.willbox.weak .wbar i{background:var(--warn)}.willbox.weak .pbc span:first-child{color:var(--warn)}
+.willbox.hard{border-color:#7d3427}.willbox.hard .wbar i{background:var(--bad)}.willbox.hard .pbc span:first-child{color:#f08a74}
+.fxt.will{color:#c8b6f2}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .stats div{background:var(--slab);border-radius:8px;padding:7px 2px 6px;text-align:center}
 .stats b{display:block;font:600 16px/1.15 var(--mono)}
@@ -848,11 +860,61 @@ details.sec summary{cursor:pointer;font:600 10.5px var(--cond);letter-spacing:.1
 /* пока событий нет, лента не занимает место — поле выше */
 @media (min-width:701px){.ribbon:has(.rbe){display:none}}
 
+/* ===== 4.7: предложения 30.11 — одна верхняя строка, конец хода у действий, режим ведущего ===== */
+.gmbtn{margin-left:auto;border-radius:8px;padding:7px 12px;font:600 12.5px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:#aab2bd;background:transparent;border:1px solid var(--rule)}
+.gmbtn + .tmenu{margin-left:0}
+.gmbtn[aria-pressed="true"]{color:var(--flame);border-color:var(--flame);background:#1a1712}
+.sh-hd{order:-2}
+.sec.gmon{order:-1;border:1px solid var(--flame);border-radius:12px;padding:8px 12px;background:#1a1712}
+.sec.gmon summary{color:var(--flame)}
+.end .eod{font:500 11px var(--body);letter-spacing:0;text-transform:none;opacity:.85}
+.end.odl{display:inline-grid;grid-template-columns:auto auto;grid-template-areas:"t k" "o k";column-gap:10px;row-gap:1px;align-items:center;justify-items:start;align-content:center;justify-content:center}
+.end.odl .et{grid-area:t}.end.odl .eod{grid-area:o}.end.odl kbd{grid-area:k}
+@media (min-width:701px){
+  body:not(.ph-h) .dock{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
+  body:not(.ph-h) .dock>#ctx,body:not(.ph-h) .dock>#acts{grid-column:1;min-width:0}
+  body:not(.ph-h) .dock>.endwrap{grid-column:2;grid-row:1 / span 2;margin:0;align-self:center}
+}
+@media (min-width:1181px){
+  .app{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"brand scene rnd roster gm tools" "main main main main main main"}
+  .app::before{content:"";grid-row:1;grid-column:1 / -1;background:var(--ink);border-bottom:1px solid #1f2630}
+  header.top,.turnbar{display:contents}
+  .brand{grid-area:brand;align-self:center;padding:0 6px 0 18px}
+  .scene{grid-area:scene;align-self:center;padding:8px 6px}
+  .scene label{display:none}
+  .scene select{max-width:220px}
+  .rnd{grid-area:rnd;align-self:center;padding:0 8px}
+  #roster{grid-area:roster;align-self:center;padding:7px 28px 7px 6px;min-width:0}
+  .gmbtn{grid-area:gm;align-self:center;margin:0 8px}
+  .tmenu{grid-area:tools;align-self:center;margin:0 18px 0 0}
+  main.layout{grid-area:main}
+  .dockhd .who,.dockhd>.segs,.dockhd>.pips,.dockhd .odn{display:none}
+  .dockhd .pr{margin-left:0}
+  .uc .nm{max-width:76px;font-size:13px}
+  .uc{padding:4px 8px 4px 4px;gap:7px}
+}
+@media (min-width:1181px) and (max-width:1600px){
+  .brand h1{font-size:0;letter-spacing:0}
+  .brand h1 .ver{font-size:12px;margin-left:0}
+  .rnd .rn{font-size:24px}
+  .rnd .cap,.scene button{display:none}
+  .tmenu summary{font-size:0;padding:0;width:40px;height:36px;justify-content:center;gap:0}
+  .tmenu summary::after{width:16px;height:12px;border:0;border-top:2px solid currentColor;border-bottom:2px solid currentColor;transform:none;box-shadow:inset 0 -5px 0 -3px currentColor;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat}
+  .menu-phone#btnRestart2{display:block}
+  /* все бойцы в одну строку: у героев, как у противников, — буква, Боль и ОД; имя — во всплывающей подсказке */
+  .uc .nm{display:none}
+  .uc.pc .ul{flex-direction:column;align-items:flex-start;gap:3px}
+  .uc{padding:4px 8px 4px 5px}
+  .uc .segs{gap:2px}.uc .segs i{width:5px}
+}
 /* ===== 4.6: телефон по макету 24.11 — вертикально поле на весь экран, горизонтально действия сбоку ===== */
 .act.allacts,.menu-phone{display:none}
+.act{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .bctl .lay span{display:none}
 @media (max-width:700px) and (orientation:portrait){
   html,body{height:100%;overflow:hidden}
+  .gmbtn,.end .eod{display:none}
+  .end.odl{display:inline-flex}
   body.dock-min .app{padding-bottom:0}
   .app{display:grid;height:100%;height:100dvh;padding-bottom:0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"menu scene end" "menu rnd end" "roster roster roster" "main main main";background:var(--ink)}
   header.top,.turnbar{display:contents}
@@ -907,6 +969,7 @@ details.sec summary{cursor:pointer;font:600 10.5px var(--cond);letter-spacing:.1
 /* телефон горизонтально: поле слева на всю высоту, справа колонка — меню, сцена, раунд, бойцы, действия, конец хода */
 @media (orientation:landscape) and (max-height:500px){
   html,body{height:100%;overflow:hidden}
+  .gmbtn{display:none}
   body.dock-min .app{padding-bottom:0}
   .app{display:grid;height:100%;height:100dvh;padding-bottom:0;grid-template-columns:minmax(0,1fr) 48px 252px;grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"field menu scene" "field rnd rnd" "field roster roster" "field dock dock" "field end end";background:var(--ink)}
   header.top,.turnbar,main.layout,.center{display:contents}

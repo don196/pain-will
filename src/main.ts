@@ -20,7 +20,7 @@ import { endTurnUI, hideTip, notePointer, onCellClick, onCellHover, showCellTip 
 import { redo, undo } from './ui/history';
 import { applyTables } from './rules/pain';
 import { closeModal, openNotes, openRules } from './ui/modals';
-import { initUI2, render } from './ui/panels';
+import { UI, initUI2, render, saveUI, setTab } from './ui/panels';
 import { openOdds, openSim } from './ui/sim';
 import { $ } from './util';
 
@@ -35,6 +35,25 @@ function init(data) {
     if (!SIMULATING) loadScenario(e.target.value);
   };
   $('#btnRestart').onclick = () => restart();
+  /* режим ведущего: правка Боли, Воли, ран и броска — отдельно от листа игрока */
+  const syncGm = () => {
+    $('#btnGm').setAttribute('aria-pressed', String(!!UI.gm));
+    $('#btnGm2').textContent = `Режим ведущего: ${UI.gm ? 'вкл' : 'выкл'}`;
+    document.body.classList.toggle('gm', !!UI.gm);
+  };
+  const toggleGm = () => {
+    UI.gm = !UI.gm;
+    saveUI();
+    syncGm();
+    if (UI.gm) setTab('card');
+    render();
+  };
+  $('#btnGm').onclick = toggleGm;
+  $('#btnGm2').onclick = () => {
+    ($('#tmenu') as HTMLDetailsElement).open = false;
+    toggleGm();
+  };
+  syncGm();
   $('#btnRestart2').onclick = () => {
     ($('#tmenu') as HTMLDetailsElement).open = false;
     restart();

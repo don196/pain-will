@@ -294,6 +294,37 @@ try {
         return r;
       });
       ok(dk.min && dk.rows === 1 && dk.wrap > dk.dock * 3 && dk.full, 'компьютер: действия одной строкой, поле выше, разворот по кнопке', JSON.stringify(dk));
+      // Предложения 30.11: броня числом, Воля в карточке, без «Последнего», конец хода у действий с остатком ОД,
+      // одна верхняя строка, режим ведущего, номера действий на местах, Воля в бою над фигурой, подъём на пути.
+      const ui = await page.evaluate(async () => {
+        const r = {};
+        P.loadScenario('heights'); P.S.phase = 'pc'; P.S.busy = false;
+        const c = P.S.units.find(u => u.tpl === 'conrad'), e = P.S.units.find(u => u.side === 'en');
+        P.S.sel = c.id; P.S.act = null; P.render();
+        const card = () => document.querySelector('#card');
+        r.armor = [...card().querySelectorAll('.stats div')].some(d => /Броня/.test(d.textContent) && !/\//.test(d.querySelector('b').textContent));
+        r.will = !!card().querySelector('.willbox') && /\/ 35/.test(card().querySelector('.willbox').textContent);
+        r.noLast = !/Последнее/.test(card().textContent);
+        r.gmHidden = !card().querySelector('#dGm');
+        document.querySelector('#btnGm').click(); r.gmOn = !!card().querySelector('.sec.gmon[open]');
+        document.querySelector('#btnGm').click(); r.gmOff = !card().querySelector('#dGm');
+        r.endInDock = !!document.querySelector('#dock #endwrap') && /осталось \d+ ОД/.test(document.querySelector('#btnEnd').textContent);
+        const top = document.querySelector('#roster').getBoundingClientRect(), sc = document.querySelector('#scn').getBoundingClientRect();
+        r.oneRow = Math.abs(top.top + top.height / 2 - (sc.top + sc.height / 2)) < 12;
+        P.S.sel = e.id; P.render(); r.noWillEnemy = !card().querySelector('.willbox');
+        // номера: недоступное действие сохраняет свою клавишу
+        P.S.sel = c.id; P.render();
+        const keys = [...document.querySelectorAll('#acts .act[data-key]')].map(b => [b.dataset.act, b.dataset.key, b.classList.contains('off')]);
+        r.offKeyed = [...document.querySelectorAll('#acts .agroups .act:not(.allacts)')].slice(0, 9).every(b => b.dataset.key); r.keysSeq = keys.map(k => +k[1]).every((k, i) => k === i + 1);
+        // Воля в бою — над фигурой
+        P.changeWill(c, -3, 'проверка'); r.willFx = [...document.querySelectorAll('#fx .fxt')].some(f => /−3 Воли/.test(f.textContent));
+        // подъём без лестницы на пути — отдельная отметка и строка в подсказке
+        P.S.terrain = {}; P.S.busy = false; c.x = 4; c.y = 5; c.od = 3; P.S.act = 'move';
+        P.S.hover = { x: 5, y: 5 }; P.renderHL();
+        r.pup = !!document.querySelector('#hl .c.pup');
+        return r;
+      });
+      ok(Object.values(ui).every(Boolean), 'интерфейс 30.11: броня, Воля, ведущий, конец хода, одна строка, клавиши, Воля в бою, подъём на пути', JSON.stringify(ui));
     }
     if (vp.name === 'телефон') {
       // Макет 24.11: страница не прокручивается, поле — всё место между лентой и панелью, карта при старте целиком,

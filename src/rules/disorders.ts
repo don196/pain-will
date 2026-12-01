@@ -11,6 +11,7 @@ import { areaHasTarget, isArea, speedOf } from './stats';
 import { needsCare, openWounds } from './wounds';
 import { S, byId, hostiles } from '../state';
 import { cheb, d20, esc, unkey } from '../util';
+import { view } from '../view';
 export function disForm(u: Unit) {
   if (!u || !u.disorder || u.will == null) return 0;
   if (u.forceF != null) {
@@ -191,6 +192,9 @@ export function changeWill(u: Unit, delta, why) {
     S.stat.dis[u.tpl] = Math.max(S.stat.dis[u.tpl] || 0, f1);
   }
   ev(`${why ? why + ': ' : ''}${uName(u)} — Воля ${w0} → <b>${u.will}</b>`);
+  /* Воля меняется прямо в бою — видно над фигурой */
+  const dw = u.will - w0;
+  view.fxText(u, `${dw > 0 ? '+' : '−'}${Math.abs(dw)} Воли`, 'will');
   if (u.disorder && f1 !== f0)
     ev(
       f1

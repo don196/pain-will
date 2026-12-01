@@ -23,6 +23,22 @@ export function stepCost(fx, fy, tx, ty, climb) {
   return 1 + climb;
 }
 
+/* Перепады на пути: где подъём стоит лишнее ОД (без лестницы), где спуск-прыжок. path — клетки без старта. */
+export function pathSteps(from: { x: number; y: number }, path: number[][]) {
+  const up = [],
+    down = [];
+  let px = from.x,
+    py = from.y;
+  for (const [x, y] of path) {
+    const d = hAt(x, y) - hAt(px, py);
+    if (d > 0 && !isStairs(px, py) && !isStairs(x, y)) up.push([x, y]);
+    else if (d < 0) down.push([x, y]);
+    px = x;
+    py = y;
+  }
+  return { up, down };
+}
+
 /* Ближний бой и соседство — только через перепад не больше 1 уровня. */
 export const hNearOk = (p, q) => Math.abs(hAt(p.x, p.y) - hAt(q.x, q.y)) <= 1;
 
