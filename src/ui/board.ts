@@ -243,6 +243,9 @@ export function syncHexes() {
     hl._v = v;
     hl.innerHTML = '';
     const NS = 'http://www.w3.org/2000/svg';
+    /* гексы лежат в порядке рисования (сзади вперёд), а подсветка считается по клетке y·w+x —
+       запоминаем, какой клетке соответствует каждый гекс (на повёрнутом поле порядок другой) */
+    hl._ix = cellOrder().map(([x, y]) => y * S.w + x);
     for (const [x, y] of cellOrder()) {
       const p = document.createElementNS(NS, 'polygon'),
         c = hc(x, y);
@@ -1204,8 +1207,9 @@ export function renderHL() {
       for (const c of ringCells(e)) if (inB(c.x, c.y) && isFloor(c.x, c.y) && adjOk(e, c)) add(c.x, c.y, 'zoc');
     }
   }
+  const ix = ($('#hl') as any)._ix as number[] | undefined;
   for (let i = 0; i < cells.length; i++) {
-    const c = 'c' + cls[i];
+    const c = 'c' + cls[ix ? ix[i] : i];
     if (cells[i].getAttribute('class') !== c) cells[i].setAttribute('class', c);
   }
   drawLos(losLine);
