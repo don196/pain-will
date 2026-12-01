@@ -325,6 +325,23 @@ try {
         return r;
       });
       ok(Object.values(ui).every(Boolean), 'интерфейс 30.11: броня, Воля, ведущий, конец хода, одна строка, клавиши, Воля в бою, подъём на пути', JSON.stringify(ui));
+      // Эффекты на фигурах: размер от гекса, кнопка «Эффекты» прячет всё, при отдалении карты значки остаются только у выбранного.
+      const fx = await page.evaluate(async () => {
+        const r = {};
+        P.loadScenario('dummies'); P.S.busy = false;
+        for (const u of P.S.units) { P.addSt(u, 'unst', 1, 'тест'); u.bleed = 2; }
+        P.render(); P.renderTokens();
+        const vis = () => [...document.querySelectorAll('#toks .fxs')].filter(e => getComputedStyle(e).display !== 'none').length;
+        r.on = vis() > 2;
+        document.querySelector('#tgFx').click(); r.off = document.body.classList.contains('nofx') && vis() === 0;
+        document.querySelector('#tgFx').click(); r.back = !document.body.classList.contains('nofx') && vis() > 2;
+        const w = document.querySelector('#wrap').getBoundingClientRect();
+        for (let k = 0; k < 8; k++) document.querySelector('#wrap').dispatchEvent(new WheelEvent('wheel', { deltaY: 200, clientX: w.x + w.width / 2, clientY: w.y + w.height / 2, bubbles: true, cancelable: true }));
+        r.small = document.querySelector('#board').classList.contains('fxsmall') && vis() <= 1;
+        document.querySelector('#btnFit').click(); r.fit = !document.querySelector('#board').classList.contains('fxsmall');
+        return r;
+      });
+      ok(Object.values(fx).every(Boolean), 'эффекты: кнопка выключает, при отдалении карты значки только у выбранного', JSON.stringify(fx));
     }
     if (vp.name === 'телефон') {
       // Макет 24.11: страница не прокручивается, поле — всё место между лентой и панелью, карта при старте целиком,

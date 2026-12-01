@@ -669,13 +669,19 @@ export function renderTurn() {
   const cb = $('#btnCardSheet');
   if (cb) cb.onclick = () => openCardSheet();
   $('#bov').innerHTML =
-    `<button type="button" class="chipbtn" id="tgFc" aria-pressed="${!!UI.fc}" title="Шанс и Боль над целями и карточка прогноза у цели"><i></i>Прогноз</button><button type="button" class="chipbtn" id="tgZoc" aria-pressed="${!!(UI.zoc && SET.zoc)}" ${SET.zoc ? '' : 'disabled'} title="${SET.zoc ? 'Гексы, выход из которых вызовет удар противника' : 'Зона контроля выключена в правилах'}"><i></i>Зоны контроля</button><button type="button" class="chipbtn" id="tgLeg" title="Что означают значки над фигурами">Значки</button>${hasHeights() ? `<button type="button" class="chipbtn" id="tgLv" aria-pressed="${!!UI.lvnum}" title="Номер уровня на каждом гексе; без этого — одна метка на площадку"><i></i>Уровни</button>` : ''}`;
+    `<button type="button" class="chipbtn" id="tgFc" aria-pressed="${!!UI.fc}" title="Шанс и Боль над целями и карточка прогноза у цели"><i></i>Прогноз</button><button type="button" class="chipbtn" id="tgZoc" aria-pressed="${!!(UI.zoc && SET.zoc)}" ${SET.zoc ? '' : 'disabled'} title="${SET.zoc ? 'Гексы, выход из которых вызовет удар противника' : 'Зона контроля выключена в правилах'}"><i></i>Зоны контроля</button><button type="button" class="chipbtn" id="tgFx" aria-pressed="${UI.fx !== false}" title="Значки состояний над фигурами и их следы на фигурах (Рябь, Нагрев, кровь…). Выключено — поле чистое, состояния видны в карточке бойца"><i></i>Эффекты</button><button type="button" class="chipbtn" id="tgLeg" title="Что означают значки над фигурами">Значки</button>${hasHeights() ? `<button type="button" class="chipbtn" id="tgLv" aria-pressed="${!!UI.lvnum}" title="Номер уровня на каждом гексе; без этого — одна метка на площадку"><i></i>Уровни</button>` : ''}`;
   $('#tgFc').onclick = () => {
     UI.fc = !UI.fc;
     saveUI();
     render();
   };
   $('#tgLeg').onclick = openLegend;
+  document.body.classList.toggle('nofx', UI.fx === false);
+  $('#tgFx').onclick = () => {
+    UI.fx = UI.fx === false;
+    saveUI();
+    render();
+  };
   const lvb = $('#tgLv');
   if (lvb)
     lvb.onclick = () => {
